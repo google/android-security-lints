@@ -41,9 +41,9 @@ class UnintendedExposedUrlDetectorTest : LintDetectorTest() {
                         <base-config cleartextTrafficPermitted="false">
                         </base-config>
                         <domain-config cleartextTrafficPermitted="false">
-                            <domain>http://102.1.0.4/hello</domain>
-                            <domain>https://72.4.2.6</domain>
-                            <domain>8.0.0.28</domain>
+                            <domain>http://10.0.0.1/hello</domain>
+                            <domain>https://172.16.0.1</domain>
+                            <domain>192.168.0.1</domain>
                         </domain-config>
                     </network-security-config>
                     """
@@ -51,25 +51,25 @@ class UnintendedExposedUrlDetectorTest : LintDetectorTest() {
             ).run().expect(
                 """
                     res/xml/network_security_config.xml:6: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                                <domain>http://102.1.0.4/hello</domain>
-                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                                <domain>http://10.0.0.1/hello</domain>
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     res/xml/network_security_config.xml:7: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                                <domain>https://72.4.2.6</domain>
-                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                                <domain>https://172.16.0.1</domain>
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     res/xml/network_security_config.xml:8: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                                <domain>8.0.0.28</domain>
-                                                ~~~~~~~~~~~~~~~~~~~~~~~~~
+                                                <domain>192.168.0.1</domain>
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     0 errors, 3 warnings
                 """
             ).expectFixDiffs("Fix for res/xml/network_security_config.xml line 6: Delete:\n" +
                     "@@ -6 +6\n" +
-                    "-                             <domain>http://102.1.0.4/hello</domain>\n" +
+                    "-                             <domain>http://10.0.0.1/hello</domain>\n" +
                     "Fix for res/xml/network_security_config.xml line 7: Delete:\n" +
                     "@@ -7 +7\n" +
-                    "-                             <domain>https://72.4.2.6</domain>\n" +
+                    "-                             <domain>https://172.16.0.1</domain>\n" +
                     "Fix for res/xml/network_security_config.xml line 8: Delete:\n" +
                     "@@ -8 +8\n" +
-                    "-                             <domain>8.0.0.28</domain>")
+                    "-                             <domain>192.168.0.1</domain>")
     }
 
     @Test
@@ -79,34 +79,34 @@ class UnintendedExposedUrlDetectorTest : LintDetectorTest() {
                 xml("res/xml/strings.xml",
                     """<?xml version="1.0" encoding="utf-8"?>
                     <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-                        <string name='test'>http://102.1.0.4/hello</string>
-                        <string name='test2'>https://72.4.2.6</string>
-                        <string name='test3'>8.0.0.28</string>
+                        <string name='test'>http://10.255.255.255/hello</string>
+                        <string name='test2'>https://172.31.255.255</string>
+                        <string name='test3'>192.168.255.255</string>
                     </resources>
                     """
                 ).indented()
             ).run().expect(
                 """
                     res/xml/strings.xml:3: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                            <string name='test'>http://102.1.0.4/hello</string>
-                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                            <string name='test'>http://10.255.255.255/hello</string>
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     res/xml/strings.xml:4: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                            <string name='test2'>https://72.4.2.6</string>
-                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                            <string name='test2'>https://172.31.255.255</string>
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     res/xml/strings.xml:5: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
-                                            <string name='test3'>8.0.0.28</string>
-                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                                            <string name='test3'>192.168.255.255</string>
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                     0 errors, 3 warnings
                 """
             ).expectFixDiffs("Fix for res/xml/strings.xml line 3: Delete:\n" +
                     "@@ -3 +3\n" +
-                    "-                         <string name='test'>http://102.1.0.4/hello</string>\n" +
+                    "-                         <string name='test'>http://10.255.255.255/hello</string>\n" +
                     "Fix for res/xml/strings.xml line 4: Delete:\n" +
                     "@@ -4 +4\n" +
-                    "-                         <string name='test2'>https://72.4.2.6</string>\n" +
+                    "-                         <string name='test2'>https://172.31.255.255</string>\n" +
                     "Fix for res/xml/strings.xml line 5: Delete:\n" +
                     "@@ -5 +5\n" +
-                    "-                         <string name='test3'>8.0.0.28</string>")
+                    "-                         <string name='test3'>192.168.255.255</string>")
     }
 
     @Test
@@ -231,9 +231,9 @@ class UnintendedExposedUrlDetectorTest : LintDetectorTest() {
                 xml("res/xml/strings.xml",
                     """<?xml version="1.0" encoding="utf-8"?>
                     <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-                        <string name='test'>http://192.1.0.4/hello</string>
-                        <string name='test2'>https://172.4.2.6</string>
-                        <string name='test3'>10.0.0.28</string>
+                        <string name='test'>http://172.32.0.1/hello</string>
+                        <string name='test2'>https://172.217.0.1</string>
+                        <string name='test3'>192.0.2.1</string>
                     </resources>
                     """
                 ).indented()
@@ -250,11 +250,63 @@ class UnintendedExposedUrlDetectorTest : LintDetectorTest() {
                         <base-config cleartextTrafficPermitted="false">
                         </base-config>
                         <domain-config cleartextTrafficPermitted="false">
-                            <domain>http://192.1.0.4/hello</domain>
-                            <domain>https://172.4.2.6</domain>
-                            <domain>10.0.0.28</domain>
+                            <domain>http://8.8.8.8/hello</domain>
+                            <domain>https://1.1.1.1</domain>
+                            <domain>172.15.255.255</domain>
                         </domain-config>
                     </network-security-config>
+                    """
+                ).indented()
+            ).run().expectClean()
+    }
+
+    @Test
+    fun testWhenMixedPublicAndPrivateIpAddressesInNetworkSecurityConfig_showsWarningForPrivateOnly() {
+        lint()
+            .files(
+                xml("res/xml/network_security_config.xml",
+                    """<?xml version="1.0" encoding="utf-8"?>
+                    <network-security-config>
+                        <base-config cleartextTrafficPermitted="false">
+                        </base-config>
+                        <domain-config cleartextTrafficPermitted="false">
+                            <domain>192.168.1.10</domain>
+                            <domain>10.0.0.5</domain>
+                            <domain>8.8.8.8</domain>
+                        </domain-config>
+                    </network-security-config>
+                    """
+                ).indented()
+            ).run().expect(
+                """
+                    res/xml/network_security_config.xml:6: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
+                                                <domain>192.168.1.10</domain>
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                    res/xml/network_security_config.xml:7: Warning: Exposing private IP addresses puts the application and its resources at unnecessary risk [UnintendedPrivateIpAddress]
+                                                <domain>10.0.0.5</domain>
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~
+                    0 errors, 2 warnings
+                """
+            ).expectFixDiffs("Fix for res/xml/network_security_config.xml line 6: Delete:\n" +
+                    "@@ -6 +6\n" +
+                    "-                             <domain>192.168.1.10</domain>\n" +
+                    "Fix for res/xml/network_security_config.xml line 7: Delete:\n" +
+                    "@@ -7 +7\n" +
+                    "-                             <domain>10.0.0.5</domain>")
+    }
+
+    @Test
+    fun testWhenMalformedIpAddress_noWarning() {
+        lint()
+            .files(
+                xml("res/xml/strings.xml",
+                    """<?xml version="1.0" encoding="utf-8"?>
+                    <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+                        <string name='test'>256.100.50.25</string>
+                        <string name='test2'>10.0.0.256</string>
+                        <string name='test3'>192.168.0</string>
+                        <string name='test4'>10.0.0.1.5</string>
+                    </resources>
                     """
                 ).indented()
             ).run().expectClean()
