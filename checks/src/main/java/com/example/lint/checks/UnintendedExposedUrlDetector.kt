@@ -70,11 +70,8 @@ class UnintendedExposedUrlDetector: ResourceXmlDetector() {
     }
 
     private fun handlePrivateIpReporting(value: String, context: XmlContext, element: Element) {
-        if (!IPV4_REGEX.containsMatchIn(value)) return
-
-        val ipAddress = IPV4_REGEX.find(value)
-        val isPublicIp = PUBLIC_IP_PREFIXES.map {
-            ipAddress?.value?.split(".")?.get(0) == it.toString() }.any {it}
+        val ipAddress = IPV4_REGEX.find(value) ?: return
+        if (!isPrivateIpAddress(ipAddress.value)) return
 
         val incident =
             Incident(
@@ -84,7 +81,29 @@ class UnintendedExposedUrlDetector: ResourceXmlDetector() {
                 "Exposing private IP addresses puts the application and its resources at unnecessary risk",
                 fix().replace().build()
             )
-        if (!isPublicIp) context.report(incident)
+        context.report(incident)
+    }
+
+    /**
+     * Returns true only if [ip] is a well-formed IPv4 address that falls inside one of the
+     * RFC 1918 private address ranges:
+     *   - 10.0.0.0/8     (10.0.0.0    - 10.255.255.255)
+     *   - 172.16.0.0/12  (172.16.0.0  - 172.31.255.255)
+     *   - 192.168.0.0/16 (192.168.0.0 - 192.168.255.255)
+     *
+     * Addresses with the wrong number of octets, or octets outside 0..255 (e.g. 10.0.0.256),
+     * are rejected rather than being treated as private.
+     */
+    private fun isPrivateIpAddress(ip: String): Boolean {
+        val octets = ip.split(".")
+        if (octets.size != 4) return false
+        val parsed = octets.map { it.toIntOrNull() ?: return false }
+        if (parsed.any { it !in 0..255 }) return false
+
+        val (first, second) = parsed
+        return first == 10 ||
+                (first == 172 && second in 16..31) ||
+                (first == 192 && second == 168)
     }
 
     private fun handleExposedUrlReporting(value: String, context: XmlContext, element: Element) {
@@ -109,8 +128,10 @@ class UnintendedExposedUrlDetector: ResourceXmlDetector() {
         const val TAG_DOMAIN_CONFIG = "domain-config"
         const val TAG_DOMAIN = "domain"
 
-        val IPV4_REGEX = Regex("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}")
-        val PUBLIC_IP_PREFIXES = setOf(10, 172, 192)
+        // Matches a dotted-quad IPv4 candidate only when it is not part of a longer run of
+        // digits and dots, so version strings such as "1.2.3.4.5" are not treated as addresses.
+        // Octet ranges (0..255) are validated separately in [isPrivateIpAddress].
+        val IPV4_REGEX = Regex("(?<![\\d.])(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?![\\d.])")
 
         private const val URL_PREFIX =
             "^(https:\\/\\/www\\.|http:\\/\\/www\\.|https:\\/\\/|http:\\/\\/)?\\p{Graph}*"
